@@ -46,6 +46,7 @@ def health_check():
         "status": "ok",
         "message": "Resume Analyzer is running"
     }, 200
+    
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(REPORT_FOLDER, exist_ok=True)
