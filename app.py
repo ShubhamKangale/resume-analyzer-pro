@@ -39,6 +39,14 @@ app = Flask(__name__)
 app.secret_key = SECRET_KEY
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 
+# Health check endpoint for uptime monitoring
+@app.route("/health", methods=["GET"])
+def health_check():
+    return {
+        "status": "ok",
+        "message": "Resume Analyzer is running"
+    }, 200
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(REPORT_FOLDER, exist_ok=True)
 
