@@ -26,12 +26,18 @@ _load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.environ.get("RESUME_ANALYZER_SECRET_KEY", "change-this-secret-key-in-production")
 
+# Preferred: one connection string (Supabase "Session pooler" URI), e.g.
+# postgresql://postgres.xxxx:PASSWORD@aws-0-xx.pooler.supabase.com:5432/postgres
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+# Fallback: separate variables (use this if your password has special characters)
 DB_CONFIG = {
     "host": os.environ.get("DB_HOST", "localhost"),
-    "port": int(os.environ.get("DB_PORT", 3306)),
-    "user": os.environ.get("DB_USER", "root"),
+    "port": int(os.environ.get("DB_PORT", 5432)),
+    "user": os.environ.get("DB_USER", "postgres"),
     "password": os.environ.get("DB_PASSWORD", ""),
-    "database": os.environ.get("DB_NAME", "resume_analyzer"),
+    "dbname": os.environ.get("DB_NAME", "postgres"),
+    "sslmode": os.environ.get("DB_SSLMODE", "require"),
 }
 
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")

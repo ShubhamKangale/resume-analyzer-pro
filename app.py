@@ -4,8 +4,8 @@ AI Resume Analyzer - Flask backend.
 Run with:
     python app.py
 
-Make sure MySQL is running and schema.sql has been imported first:
-    mysql -u root -p < schema.sql
+Make sure the PostgreSQL tables exist first (run schema_postgres.sql
+in the Supabase SQL Editor) and DATABASE_URL is set.
 """
 import json
 import os
@@ -61,6 +61,13 @@ SITE_LINKS = {
     "instagram": os.environ.get("INSTAGRAM_URL", "https://www.instagram.com/").strip(),
     "email": os.environ.get("CONTACT_EMAIL", "your-email@example.com").strip(),
 }
+
+
+@app.route("/ping")
+def ping():
+    """Keep-alive: touches the database so Supabase free projects don't pause."""
+    run_query("SELECT 1", fetch_one=True)
+    return "ok"
 
 
 @app.context_processor
@@ -489,7 +496,8 @@ def run_ai_feature(feature):
         run_query(
             """INSERT INTO ai_feature_results (result_id, feature, output_json)
                VALUES (%s, %s, %s)
-               ON DUPLICATE KEY UPDATE output_json = VALUES(output_json), created_at = CURRENT_TIMESTAMP""",
+               ON CONFLICT (result_id, feature)
+               DO UPDATE SET output_json = EXCLUDED.output_json, created_at = CURRENT_TIMESTAMP""",
             (result_id, feature, json.dumps(data)), commit=True,
         )
     return jsonify({"feature": feature, "cached": False, "data": data})
@@ -569,7 +577,7 @@ def admin_panel():
         """SELECT COUNT(*) AS total_users FROM users""", fetch_one=True
     )
     resume_count = run_query("SELECT COUNT(*) AS total_resumes FROM resumes", fetch_one=True)
-    avg_score = run_query("SELECT ROUND(AVG(match_score),2) AS avg_score FROM analysis_results", fetch_one=True)
+    avg_score = run_query("SELECT ROUND(AVG(match_score)::numeric, 2) AS avg_score FROM analysis_results", fetch_one=True)
 
     return render_template(
         "admin.html", users=users, skills=skills,
@@ -587,7 +595,7 @@ def add_skill():
     category = request.form.get("category", "General").strip() or "General"
     if skill_name:
         run_query(
-            "INSERT IGNORE INTO skills_master (skill_name, category) VALUES (%s, %s)",
+            "INSERT INTO skills_master (skill_name, category) VALUES (%s, %s) ON CONFLICT (skill_name) DO NOTHING",
             (skill_name, category), commit=True,
         )
         flash(f"Added skill: {skill_name}", "success")
